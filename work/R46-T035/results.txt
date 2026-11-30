@@ -1,6 +1,6 @@
 Task: R46-T035 (Python.gitignore)
-Git version: git version 2.54.0 (Apple Git-157)
-Python version: 3.14.7
+Git version: git version 2.43.0
+Python version: 3.13.18
 Template: Python.gitignore
 
 Tracked vs Untracked comparison:
@@ -28,3 +28,8 @@ git status --porcelain -uall:
   ?? app.py
   ?? pkg/__pycache__
   ?? test.pya
+
+After `git rm --cached tracked.pyc` (file kept on disk):
+  git check-ignore -v tracked.pyc -> exit:0 line:4 pattern:*.py[codz] (now ignored)
+  git status shows 'D  tracked.pyc' (staged removal) and no '?? tracked.pyc',
+  so once that removal is committed, *.py[codz] keeps the file out of the repository.

@@ -1,5 +1,5 @@
 # Byte-compiled / optimized / DLL files
-# Note: gitignore rules only apply to untracked files; already-tracked files remain tracked until removed from the index (git rm --cached).
+# Ignore rules only affect untracked files; stop tracking a committed one with: git rm --cached <file>
 __pycache__/
 *.py[codz]
 *$py.class

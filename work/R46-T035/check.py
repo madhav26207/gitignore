@@ -35,6 +35,10 @@ def parse_check_ignore(stdout: str) -> tuple[str, str, str] | None:
 
 
 def main() -> int:
+    if not __debug__:
+        # The checks rely on assert; python -O strips them and would hide failures.
+        print("ERROR: run without -O so the assertions are enforced", file=sys.stderr)
+        return 2
     git_version = run_git(REPO_ROOT, "--version").stdout.strip()
     python_version = sys.version.split()[0]
 
@@ -69,14 +73,11 @@ def main() -> int:
             ("untracked.pyz", True, "*.py[codz]", "untracked .pyz file"),
             ("Foo$py.class", True, "*$py.class", "untracked Jython *$py.class file"),
             ("app.py", False, None, "nonmatching Python source file"),
-            ("__pycache__", False, None, "nonmatching: regular file named __pycache__ (needs trailing /)"),
+            # A regular *file* named __pycache__ (in pkg/, because the root already has the directory)
+            ("pkg/__pycache__", False, None, "nonmatching: regular file named __pycache__ (needs trailing /)"),
             ("test.pya", False, None, "nonmatching: .pya outside [codz]"),
             ("Foo.class", False, None, "nonmatching: plain .class without $py"),
         ]
-
-        # Note: __pycache__/mod.cpython-312.pyc creates a __pycache__ directory, so test
-        # regular file named __pycache__ in a subdirectory (pkg/__pycache__)
-        fixtures[7] = ("pkg/__pycache__", False, None, "nonmatching: regular file named __pycache__ (needs trailing /)")
 
         for rel_path, _, _, _ in fixtures:
             target = repo / rel_path
@@ -142,9 +143,9 @@ def main() -> int:
                 f"{rel_path}: git status visibility={is_visible}, expected_ignored={expected_ignored}"
             )
 
-            actual_state = "ignored" if expected_ignored else "not-ignored"
+            expected_state = "ignored" if expected_ignored else "not-ignored"
             lines.append(
-                f"  - {rel_path} | expected={actual_state} rule={expected_rule or 'none'} "
+                f"  - {rel_path} | expected={expected_state} rule={expected_rule or 'none'} "
                 f"| actual=exit:{res.returncode} line:{rule_line} pattern:{matched_pattern} | {note}"
             )
 
@@ -152,6 +153,31 @@ def main() -> int:
         lines.append("git status --porcelain -uall:")
         for status_line in status_lines:
             lines.append(f"  {status_line}")
+
+        # 4. The fix: remove tracked.pyc from the index (the file stays on disk).
+        rm_res = run_git(repo, "rm", "--cached", "-q", "tracked.pyc")
+        assert rm_res.returncode == 0, rm_res.stderr
+        after_indexed = run_git(repo, "check-ignore", "-v", "tracked.pyc")
+        assert after_indexed.returncode == 0, (
+            f"Expected tracked.pyc to be ignored after git rm --cached, got {after_indexed.returncode}"
+        )
+        a_parsed = parse_check_ignore(after_indexed.stdout)
+        assert a_parsed is not None and a_parsed[1] == "*.py[codz]", after_indexed.stdout
+        after_status = run_git(repo, "status", "--porcelain", "-uall").stdout.splitlines()
+        assert "D  tracked.pyc" in after_status, after_status
+        assert "?? tracked.pyc" not in after_status, after_status
+        assert (repo / "tracked.pyc").exists(), "git rm --cached must keep the file on disk"
+
+        lines.extend(
+            [
+                "",
+                "After `git rm --cached tracked.pyc` (file kept on disk):",
+                f"  git check-ignore -v tracked.pyc -> exit:{after_indexed.returncode} "
+                f"line:{a_parsed[0]} pattern:{a_parsed[1]} (now ignored)",
+                "  git status shows 'D  tracked.pyc' (staged removal) and no '?? tracked.pyc',",
+                "  so once that removal is committed, *.py[codz] keeps the file out of the repository.",
+            ]
+        )
 
     RESULTS_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"All R46-T035 checks passed. Results written to {RESULTS_PATH}")
