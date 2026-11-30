@@ -87,9 +87,9 @@ def run_repo_case(
                 f"{check_status_path}: git status visibility={is_visible}, expected_ignored={expected_ignored}"
             )
 
-            actual_state = "ignored" if expected_ignored else "not-ignored"
+            expected_state = "ignored" if expected_ignored else "not-ignored"
             out.append(
-                f"  - {check_arg} | expected={actual_state} rule={expected_rule or 'none'} "
+                f"  - {check_arg} | expected={expected_state} rule={expected_rule or 'none'} "
                 f"| actual=exit:{res.returncode} line:{rule_line} pattern:{matched_pattern} | {note}"
             )
 
@@ -101,6 +101,10 @@ def run_repo_case(
 
 
 def main() -> int:
+    if not __debug__:
+        # The checks rely on assert; python -O strips them and would hide failures.
+        print("ERROR: run without -O so the assertions are enforced", file=sys.stderr)
+        return 2
     git_version = run_git(REPO_ROOT, "--version").stdout.strip()
     python_version = sys.version.split()[0]
 
@@ -123,6 +127,9 @@ def main() -> int:
                 ("backup", False, False, None, "file named backup is NOT ignored by backup/ (trailing slash)"),
                 ("main.pas", False, False, None, "nonmatching Pascal source file"),
                 ("app.exe.bak", False, True, "*.bak", "near-miss: ignored by *.bak, not *.exe"),
+                ("app.exe.manifest", False, False, None, "near-miss for *.exe: extension is .manifest"),
+                ("plugin.dll.config", False, False, None, "near-miss for *.dll: extension is .config"),
+                ("libfoo.so.1", False, False, None, "near-miss for *.so: versioned shared library is NOT ignored"),
             ],
         )
     )

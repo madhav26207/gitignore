@@ -1,6 +1,6 @@
 Task: R46-T034 (Global/Lazarus.gitignore)
-Git version: git version 2.54.0 (Apple Git-157)
-Python version: 3.14.7
+Git version: git version 2.43.0
+Python version: 3.13.18
 Template: Global/Lazarus.gitignore
 
 Scenario: File fixtures (same basenames as directory repo)
@@ -10,10 +10,16 @@ Scenario: File fixtures (same basenames as directory repo)
   - backup | expected=not-ignored rule=none | actual=exit:1 line:- pattern:none | file named backup is NOT ignored by backup/ (trailing slash)
   - main.pas | expected=not-ignored rule=none | actual=exit:1 line:- pattern:none | nonmatching Pascal source file
   - app.exe.bak | expected=ignored rule=*.bak | actual=exit:0 line:27 pattern:*.bak | near-miss: ignored by *.bak, not *.exe
+  - app.exe.manifest | expected=not-ignored rule=none | actual=exit:1 line:- pattern:none | near-miss for *.exe: extension is .manifest
+  - plugin.dll.config | expected=not-ignored rule=none | actual=exit:1 line:- pattern:none | near-miss for *.dll: extension is .config
+  - libfoo.so.1 | expected=not-ignored rule=none | actual=exit:1 line:- pattern:none | near-miss for *.so: versioned shared library is NOT ignored
   git status --porcelain -uall:
     ?? .gitignore
+    ?? app.exe.manifest
     ?? backup
+    ?? libfoo.so.1
     ?? main.pas
+    ?? plugin.dll.config
 
 Scenario: Directory fixtures (same basenames as file repo)
   - app.exe/ | expected=ignored rule=*.exe | actual=exit:0 line:3 pattern:*.exe | directory matches *.exe (no trailing slash)
