@@ -1,3 +1,4 @@
+# Gradle cache and build output directories (preserve 'build' source packages under src/)
 .gradle
 **/build/
 !**/src/**/build/
