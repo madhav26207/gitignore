@@ -35,6 +35,10 @@ def parse_check_ignore(stdout: str) -> tuple[str, str, str] | None:
 
 
 def main() -> int:
+    if not __debug__:
+        # The checks rely on assert; python -O strips them and would hide failures.
+        print("ERROR: run without -O so the assertions are enforced", file=sys.stderr)
+        return 2
     git_version = run_git(REPO_ROOT, "--version").stdout.strip()
     python_version = sys.version.split()[0]
 
@@ -60,6 +64,7 @@ def main() -> int:
             # Deliberately nonmatching near-misses for focus patterns
             ("history.R", False, None, "nonmatching: history.R"),
             ("analysis/.Rhistory.bak", False, None, "nonmatching: .Rhistory.bak"),
+            ("pkg/Rapp.history", False, None, "nonmatching: Rapp.history without the leading dot"),
             ("pkg/tests/.RData2", False, None, "nonmatching: .RData2"),
             # Contrast with root-anchored rule /*.tar.gz in the same template
             ("pkg_1.0.tar.gz", True, "/*.tar.gz", "root-anchored /*.tar.gz matches at root"),
@@ -109,9 +114,9 @@ def main() -> int:
                 f"{rel_path}: git status visibility={is_visible}, expected_ignored={expected_ignored}"
             )
 
-            actual_state = "ignored" if expected_ignored else "not-ignored"
+            expected_state = "ignored" if expected_ignored else "not-ignored"
             lines.append(
-                f"  - {rel_path} | expected={actual_state} rule={expected_rule or 'none'} "
+                f"  - {rel_path} | expected={expected_state} rule={expected_rule or 'none'} "
                 f"| actual=exit:{res.returncode} line:{rule_line} pattern:{matched_pattern} | {note}"
             )
 
