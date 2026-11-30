@@ -85,9 +85,9 @@ def run_case(
                 f"{rel_path}: git status visibility={is_visible}, expected_ignored={expected_ignored}"
             )
 
-            actual_state = "ignored" if expected_ignored else "not-ignored"
+            expected_state = "ignored" if expected_ignored else "not-ignored"
             out.append(
-                f"  - {rel_path} | expected={actual_state} rule={expected_rule or 'none'} "
+                f"  - {rel_path} | expected={expected_state} rule={expected_rule or 'none'} "
                 f"| actual=exit:{res.returncode} line:{rule_line} pattern:{matched_pattern} | {note}"
             )
 
@@ -99,6 +99,10 @@ def run_case(
 
 
 def main() -> int:
+    if not __debug__:
+        # The checks rely on assert; python -O strips them and would hide failures.
+        print("ERROR: run without -O so the assertions are enforced", file=sys.stderr)
+        return 2
     git_version = run_git(REPO_ROOT, "--version").stdout.strip()
     python_version = sys.version.split()[0]
 
@@ -153,6 +157,16 @@ def main() -> int:
                 ("main.nxc", False, None, "nonmatching source file"),
             ],
         )
+    )
+
+    lines.extend(
+        [
+            "Notes:",
+            "  - For a path re-included by a '!' rule, `git check-ignore -v` still exits 0 and prints",
+            "    the negation pattern (it reports the deciding rule). The check therefore treats",
+            "    exit 0 + pattern starting with '!' as NOT ignored, and confirms it with git status.",
+            "  - Scenario 3 shows order matters: a '!' line placed before *.bak has no effect.",
+        ]
     )
 
     RESULTS_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")

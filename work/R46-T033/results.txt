@@ -1,6 +1,6 @@
 Task: R46-T033 (Global/BricxCC.gitignore)
-Git version: git version 2.54.0 (Apple Git-157)
-Python version: 3.14.7
+Git version: git version 2.43.0
+Python version: 3.13.18
 Template: Global/BricxCC.gitignore
 
 Scenario: Real Global/BricxCC.gitignore template
@@ -36,3 +36,8 @@ Scenario: Negation before *.bak (last match wins -> important.bak still ignored)
     ?? .gitignore
     ?? main.nxc
 
+Notes:
+  - For a path re-included by a '!' rule, `git check-ignore -v` still exits 0 and prints
+    the negation pattern (it reports the deciding rule). The check therefore treats
+    exit 0 + pattern starting with '!' as NOT ignored, and confirms it with git status.
+  - Scenario 3 shows order matters: a '!' line placed before *.bak has no effect.

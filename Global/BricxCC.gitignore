@@ -1,5 +1,5 @@
 # Bricx Command Center IDE
 # http://bricxcc.sourceforge.net
-# Backup and symbol files (local exceptions can be added with a trailing '!' negation rule)
+# Backup and symbol files. To keep one, add a later "!name.bak" line (last matching rule wins)
 *.bak
 *.sym
