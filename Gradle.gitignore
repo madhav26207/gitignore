@@ -1,4 +1,4 @@
-# Gradle cache and build output directories (preserve 'build' source packages under src/)
+# Gradle cache (.gradle file or dir at any depth) and build output dirs; keeps 'build' packages under src/
 .gradle
 **/build/
 !**/src/**/build/

@@ -37,6 +37,10 @@ def parse_check_ignore(stdout: str) -> tuple[str, str, str] | None:
 
 
 def main() -> int:
+    if not __debug__:
+        # The checks rely on assert; python -O strips them and would hide failures.
+        print("ERROR: run without -O so the assertions are enforced", file=sys.stderr)
+        return 2
     git_version = run_git(REPO_ROOT, "--version").stdout.strip()
     python_version = sys.version.split()[0]
 
@@ -62,6 +66,8 @@ def main() -> int:
             ("src/main/java/build", True, False, None, "negated build/ dir under src/ (!**/src/**/build/ overrides **/build/)"),
             ("src/main/java/build/Helper.java", False, False, None, "source file inside negated src/**/build/"),
             ("module/src/test/java/build/TestHelper.java", False, False, None, "nested module source file under src/**/build/"),
+            ("src/build/Generated.java", False, False, None, "build/ directly under src/ (/**/ also matches zero directories)"),
+            ("lib/src-gen/build/out.bin", False, True, "**/build/", "near-miss for the negation: src-gen is not src, so build/ stays ignored"),
         ]
 
         for rel_path, is_dir, _, _, _ in fixtures:
@@ -112,9 +118,9 @@ def main() -> int:
                     f"{rel_path}: git status visibility={is_visible}, expected_ignored={expected_ignored}"
                 )
 
-            actual_state = "ignored" if expected_ignored else "not-ignored"
+            expected_state = "ignored" if expected_ignored else "not-ignored"
             lines.append(
-                f"  - {check_arg} | expected={actual_state} rule={expected_rule or 'none'} "
+                f"  - {check_arg} | expected={expected_state} rule={expected_rule or 'none'} "
                 f"| actual=exit:{res.returncode} line:{rule_line} pattern:{matched_pattern} | {note}"
             )
 

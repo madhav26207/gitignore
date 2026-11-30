@@ -1,6 +1,6 @@
 Task: R46-T031 (Gradle.gitignore)
-Git version: git version 2.54.0 (Apple Git-157)
-Python version: 3.14.7
+Git version: git version 2.43.0
+Python version: 3.13.18
 Template: Gradle.gitignore
 
 Checks:
@@ -15,6 +15,8 @@ Checks:
   - src/main/java/build/ | expected=not-ignored rule=none | actual=exit:1 line:- pattern:none | negated build/ dir under src/ (!**/src/**/build/ overrides **/build/)
   - src/main/java/build/Helper.java | expected=not-ignored rule=none | actual=exit:1 line:- pattern:none | source file inside negated src/**/build/
   - module/src/test/java/build/TestHelper.java | expected=not-ignored rule=none | actual=exit:1 line:- pattern:none | nested module source file under src/**/build/
+  - src/build/Generated.java | expected=not-ignored rule=none | actual=exit:1 line:- pattern:none | build/ directly under src/ (/**/ also matches zero directories)
+  - lib/src-gen/build/out.bin | expected=ignored rule=**/build/ | actual=exit:0 line:3 pattern:**/build/ | near-miss for the negation: src-gen is not src, so build/ stays ignored
 
 git status --porcelain -uall:
   ?? .gitignore
@@ -23,4 +25,5 @@ git status --porcelain -uall:
   ?? docs/build
   ?? gradle.properties
   ?? module/src/test/java/build/TestHelper.java
+  ?? src/build/Generated.java
   ?? src/main/java/build/Helper.java
